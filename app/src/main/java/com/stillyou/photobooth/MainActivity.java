@@ -21,13 +21,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 
 import java.io.OutputStream;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
     private static final String APP_URL = "https://wjdxofkd0428.github.io/still-you-photo-booth/";
     private static final int REQ_CAMERA = 1001;
     private static final int REQ_FILE = 1002;
@@ -111,13 +108,12 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(() -> {
-                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                    if (checkSelfPermission(Manifest.permission.CAMERA)
                             == PackageManager.PERMISSION_GRANTED) {
                         request.grant(request.getResources());
                     } else {
                         pendingPermission = request;
-                        ActivityCompat.requestPermissions(MainActivity.this,
-                                new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
                     }
                 });
             }
@@ -138,10 +134,9 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+        if (checkSelfPermission(Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
         }
         webView.loadUrl(APP_URL);
     }
