@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri captureUri;
     private PermissionRequest pendingPermission;
 
     public class SaveBridge {
@@ -123,12 +124,36 @@ public class MainActivity extends Activity {
                                              FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
-                Intent intent = params.createIntent();
+                captureUri = null;
                 try {
+                    Intent intent;
+                    if (params.isCaptureEnabled()) {
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Images.Media.DISPLAY_NAME,
+                                "still-you-" + System.currentTimeMillis() + ".jpg");
+                        values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            values.put(MediaStore.Images.Media.RELATIVE_PATH,
+                                    Environment.DIRECTORY_PICTURES + "/StillYou");
+                        }
+                        captureUri = getContentResolver().insert(
+                                MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                        intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        if (captureUri != null) {
+                            intent.putExtra(MediaStore.EXTRA_OUTPUT, captureUri);
+                            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                    | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        }
+                        intent.putExtra("android.intent.extras.CAMERA_FACING", 1);
+                        intent.putExtra("android.intent.extra.USE_FRONT_CAMERA", true);
+                    } else {
+                        intent = params.createIntent();
+                    }
                     startActivityForResult(intent, REQ_FILE);
                     return true;
                 } catch (Exception e) {
                     fileCallback = null;
+                    captureUri = null;
                     return false;
                 }
             }
@@ -159,7 +184,9 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_FILE && fileCallback != null) {
             Uri[] result = null;
-            if (resultCode == Activity.RESULT_OK && data != null) {
+            if (resultCode == Activity.RESULT_OK && captureUri != null) {
+                result = new Uri[]{captureUri};
+            } else if (resultCode == Activity.RESULT_OK && data != null) {
                 if (data.getClipData() != null) {
                     int count = data.getClipData().getItemCount();
                     result = new Uri[count];
@@ -170,6 +197,10 @@ public class MainActivity extends Activity {
                     result = new Uri[]{data.getData()};
                 }
             }
+            if (result == null && captureUri != null) {
+                try { getContentResolver().delete(captureUri, null, null); } catch (Exception ignored) { }
+            }
+            captureUri = null;
             fileCallback.onReceiveValue(result);
             fileCallback = null;
         }
